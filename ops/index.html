@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Station Brands — Operations Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1B1D21; --panel:#232629; --panel-2:#2A2D31; --border:#34383D;
+    --text:#F2F1ED; --muted:#9A9FA6;
+    --amber:#E8A33D; --green:#4FA88C; --red:#D6614B; --blue:#6E9AB8;
+    --font-display:'Space Grotesk',sans-serif; --font-body:'Inter',sans-serif; --font-mono:'IBM Plex Mono',monospace;
+  }
+  html[data-theme="light"]{
+    --bg:#F4F3EF; --panel:#FFFFFF; --panel-2:#F0EFEA; --border:#DEDBD3;
+    --text:#1B1D21; --muted:#6B6F76;
+    --amber:#C6812A; --green:#2E7C63; --red:#B8402A; --blue:#3C6E93;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-body);transition:background .2s,color .2s;}
+  a{color:inherit;}
+  h1,h2,h3,h4{font-family:var(--font-display);margin:0;}
+  .mono{font-family:var(--font-mono);}
+  button{font-family:var(--font-body);cursor:pointer;}
+  input,select,textarea{font-family:var(--font-body);background:var(--panel-2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 10px;}
+  input:focus,select:focus,textarea:focus{outline:1px solid var(--amber);}
+
+  #app{display:flex;min-height:100vh;}
+
+  /* Sidebar */
+  #sidebar{width:220px;flex-shrink:0;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;}
+  .brand{padding:20px 18px 12px;}
+  .brand h1{font-size:18px;letter-spacing:.3px;}
+  .brand span{display:block;font-size:11px;color:var(--muted);font-family:var(--font-mono);margin-top:2px;}
+  nav.navlist{flex:1;padding:10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;}
+  nav.navlist button{text-align:left;background:none;border:none;color:var(--muted);padding:10px 12px;border-radius:6px;font-size:14px;font-weight:500;display:flex;justify-content:space-between;align-items:center;}
+  nav.navlist button:hover{background:var(--panel-2);color:var(--text);}
+  nav.navlist button.active{background:var(--panel-2);color:var(--amber);}
+  nav.navlist .badge{font-family:var(--font-mono);font-size:11px;background:var(--red);color:#fff;border-radius:10px;padding:1px 7px;}
+  .sidebar-footer{padding:12px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;}
+  .sync-row{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);font-family:var(--font-mono);}
+  .led{width:8px;height:8px;border-radius:50%;background:var(--muted);flex-shrink:0;}
+  .led.on{background:var(--green);box-shadow:0 0 6px var(--green);}
+  .led.off{background:var(--red);}
+  .sidebar-footer button{background:var(--panel-2);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:7px;font-size:12px;}
+
+  #theme-toggle{position:fixed;top:16px;right:20px;z-index:50;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:20px;padding:8px 14px;font-size:12px;}
+
+  main{flex:1;padding:28px 32px 60px;max-width:1200px;}
+  .view{display:none;}
+  .view.active{display:block;}
+  .view-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:20px;flex-wrap:wrap;gap:12px;}
+  .view-header h2{font-size:24px;}
+  .view-header p{color:var(--muted);margin:4px 0 0;font-size:13px;}
+
+  .btn{background:var(--amber);color:#1B1D21;border:none;border-radius:6px;padding:9px 16px;font-size:13px;font-weight:600;}
+  .btn.secondary{background:var(--panel-2);color:var(--text);border:1px solid var(--border);}
+  .btn.danger{background:var(--red);color:#fff;}
+  .btn.small{padding:5px 10px;font-size:12px;}
+
+  .grid{display:grid;gap:16px;}
+  .grid.stats{grid-template-columns:repeat(auto-fit,minmax(160px,1fr));}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;}
+  .stat-card .label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;font-family:var(--font-mono);}
+  .stat-card .value{font-size:30px;font-family:var(--font-display);margin-top:6px;}
+  .stat-card .value.amber{color:var(--amber);} .stat-card .value.red{color:var(--red);} .stat-card .value.green{color:var(--green);}
+
+  .progress-bar{height:8px;background:var(--panel-2);border-radius:4px;overflow:hidden;margin-top:8px;}
+  .progress-bar > div{height:100%;background:var(--amber);}
+
+  .two-col{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:16px;}
+  @media(max-width:900px){.two-col{grid-template-columns:1fr;}}
+
+  .list-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border);font-size:13px;}
+  .list-row:last-child{border-bottom:none;}
+  .list-row button.link{background:none;border:none;color:var(--text);text-align:left;padding:0;font-size:13px;}
+  .list-row button.link:hover{color:var(--amber);}
+
+  .led-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-family:var(--font-mono);padding:3px 9px;border-radius:20px;border:1px solid var(--border);background:var(--panel-2);white-space:nowrap;}
+  .led-pill .dot{width:6px;height:6px;border-radius:50%;}
+  .dot.green{background:var(--green);} .dot.amber{background:var(--amber);} .dot.red{background:var(--red);} .dot.blue{background:var(--blue);} .dot.grey{background:var(--muted);}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;}
+  .toolbar input[type=text],.toolbar input[type=search]{flex:1;min-width:180px;}
+
+  table{width:100%;border-collapse:collapse;font-size:13px;}
+  table th{text-align:left;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px;font-family:var(--font-mono);padding:8px 10px;border-bottom:1px solid var(--border);}
+  table td{padding:10px;border-bottom:1px solid var(--border);vertical-align:middle;}
+  table tr:hover td{background:var(--panel-2);}
+  .row-actions{display:flex;gap:6px;}
+  .row-actions button{background:none;border:1px solid var(--border);color:var(--muted);border-radius:5px;padding:4px 8px;font-size:11px;}
+  .row-actions button:hover{color:var(--text);border-color:var(--amber);}
+
+  /* Modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px;}
+  .modal{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:24px;width:100%;max-width:560px;max-height:88vh;overflow-y:auto;}
+  .modal h3{font-size:18px;margin-bottom:14px;}
+  .field{margin-bottom:12px;display:flex;flex-direction:column;gap:5px;}
+  .field label{font-size:12px;color:var(--muted);}
+  .field input,.field select,.field textarea{width:100%;}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px;}
+
+  /* Checklist / Documents grid rows */
+  .filter-chip{background:var(--panel-2);border:1px solid var(--border);color:var(--muted);border-radius:20px;padding:5px 12px;font-size:12px;}
+  .filter-chip.active{color:var(--amber);border-color:var(--amber);}
+
+  .folder-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
+  .folder-chip{background:var(--panel-2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;cursor:pointer;}
+  .folder-chip.active{border-color:var(--amber);color:var(--amber);}
+  .folder-chip.add{border-style:dashed;color:var(--muted);}
+
+  /* SOP accordion */
+  .sop-item{background:var(--panel);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden;}
+  .sop-head{padding:14px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;}
+  .sop-head h4{font-size:14px;}
+  .sop-body{padding:0 16px 16px;display:none;}
+  .sop-item.open .sop-body{display:block;}
+  .sop-field{margin-bottom:10px;}
+  .sop-field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;font-family:var(--font-mono);display:block;margin-bottom:4px;}
+  .sop-field textarea{width:100%;min-height:50px;resize:vertical;}
+
+  .empty{color:var(--muted);font-size:13px;padding:30px 0;text-align:center;}
+  .conf-lock{color:var(--muted);font-size:11px;}
+  .checkbox-row{display:flex;align-items:center;gap:8px;}
+  .checkbox-row input{width:auto;}
+</style>
+</head>
+<body>
+<button id="theme-toggle" onclick="toggleTheme()">🌙 Theme</button>
+<div id="app">
+  <aside id="sidebar">
+    <div class="brand">
+      <h1>STATION BRANDS</h1>
+      <span>Ops Dashboard · pre-launch</span>
+    </div>
+    <nav class="navlist" id="navlist"></nav>
+    <div class="sidebar-footer">
+      <div class="sync-row"><span class="led off" id="sync-led"></span><span id="sync-label">Not connected</span></div>
+      <button onclick="manualSync()">↻ Sync now</button>
+    </div>
+  </aside>
+  <main>
+    <div class="view active" id="view-dashboard"></div>
+    <div class="view" id="view-checklist"></div>
+    <div class="view" id="view-documents"></div>
+    <div class="view" id="view-locations"></div>
+    <div class="view" id="view-machines"></div>
+    <div class="view" id="view-sops"></div>
+    <div class="view" id="view-tomorrow"></div>
+  </main>
+</div>
+<div id="modal-root"></div>
+
+<script src="../db.js"></script>
+<script>
+"use strict";
+
+/* ---------------- constants ---------------- */
+const TASK_CATEGORIES = ["Company & Legal","Machines","Products & Suppliers","Locations","Marketing","Operations"];
+const TASK_STATUSES = ["Not Started","In Progress","Done","Blocked"];
+const TASK_PRIORITIES = ["Critical","High","Medium","Low"];
+const DOC_ACCESS_CODE = "1234";
+const NAV = [
+  {id:"dashboard", label:"Dashboard"},
+  {id:"checklist", label:"Launch Checklist"},
+  {id:"documents", label:"Document Library"},
+  {id:"locations", label:"Locations"},
+  {id:"machines", label:"Machines"},
+  {id:"sops", label:"SOP Library"},
+  {id:"tomorrow", label:"For Tomorrow"},
+];
+
+/* ---------------- helpers ---------------- */
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function addDays(dateStr, n){ const d=new Date(dateStr); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); }
+function daysUntil(dateStr){ if(!dateStr) return null; const a=new Date(todayISO()), b=new Date(dateStr); return Math.round((b-a)/86400000); }
+function fmtDate(dateStr){ if(!dateStr) return "—"; const d=new Date(dateStr+"T00:00:00"); return d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}); }
+function esc(s){ return (s==null?"":String(s)).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function el(html){ const t=document.createElement("template"); t.innerHTML=html.trim(); return t.content.firstElementChild; }
+
+function safe(fn, label){
+  try { fn(); }
+  catch(e){ console.error("["+label+"] render failed:", e); }
+}
+
+/* ---------------- seed data ---------------- */
+function seedTasks(){
+  const rows = [
+    ["Company & Legal","Register trade license","Done","High",addDays(todayISO(),-40)],
+    ["Company & Legal","Obtain commercial registration (CR) certificate","Done","High",addDays(todayISO(),-35)],
+    ["Company & Legal","Open business bank account","In Progress","Critical",addDays(todayISO(),2)],
+    ["Company & Legal","Municipal health permit application","In Progress","Critical",addDays(todayISO(),-1)],
+    ["Company & Legal","Draft standard supplier agreement template","Not Started","Medium",addDays(todayISO(),14)],
+    ["Machines","Finalize machine supplier contract","In Progress","Critical",addDays(todayISO(),3)],
+    ["Machines","Confirm machine specs & unit pricing","Done","High",addDays(todayISO(),-20)],
+    ["Machines","Arrange shipping & customs clearance","Not Started","Critical",addDays(todayISO(),10)],
+    ["Machines","Schedule installer training session","Not Started","Medium",addDays(todayISO(),21)],
+    ["Machines","Order spare parts starter kit","Not Started","Low",addDays(todayISO(),30)],
+    ["Products & Suppliers","Source coffee bean supplier","Done","High",addDays(todayISO(),-15)],
+    ["Products & Suppliers","Source protein bar supplier","In Progress","High",addDays(todayISO(),5)],
+    ["Products & Suppliers","Negotiate ready-meal supplier pricing","Not Started","Medium",addDays(todayISO(),12)],
+    ["Products & Suppliers","Nutrition label compliance check","Not Started","Critical",addDays(todayISO(),-2)],
+    ["Products & Suppliers","Set up supplier payment terms","Blocked","Medium",addDays(todayISO(),7)],
+    ["Locations","Sign lease — City Centre Mall","Done","High",addDays(todayISO(),-10)],
+    ["Locations","Sign lease — Seef Business District","In Progress","Critical",addDays(todayISO(),1)],
+    ["Locations","Site survey — Bahrain Mall","Not Started","Medium",addDays(todayISO(),18)],
+    ["Locations","Landlord electrical approval — Seef","Not Started","High",addDays(todayISO(),9)],
+    ["Locations","Confirm power & internet at all sites","Not Started","Medium",addDays(todayISO(),16)],
+    ["Marketing","Design brand logo & guidelines","Done","Medium",addDays(todayISO(),-30)],
+    ["Marketing","Launch Instagram & social pages","In Progress","Medium",addDays(todayISO(),6)],
+    ["Marketing","Print machine wraps & decals","Not Started","Medium",addDays(todayISO(),20)],
+    ["Marketing","Plan launch event","Not Started","Low",addDays(todayISO(),45)],
+    ["Marketing","Build public marketing website","In Progress","High",addDays(todayISO(),4)],
+    ["Operations","Hire restocking driver","In Progress","Critical",addDays(todayISO(),0)],
+    ["Operations","Set up POS/payment terminals","Not Started","High",addDays(todayISO(),13)],
+    ["Operations","Create restocking route plan","Not Started","Medium",addDays(todayISO(),15)],
+    ["Operations","Draft SOP library","Done","High",addDays(todayISO(),-5)],
+    ["Operations","Set up customer support line","Not Started","Low",addDays(todayISO(),25)],
+  ];
+  return rows.map(r=>({id:uid(), category:r[0], title:r[1], status:r[2], priority:r[3], dueDate:r[4], notes:""}));
+}
+
+function seedDocFolders(){ return ["Legal","Financial","Supplier","Property","HR"]; }
+
+function seedDocuments(){
+  const rows = [
+    ["Trade License","Legal","Ministry of Industry & Commerce","License","Not confidential",addDays(todayISO(),300),false],
+    ["Commercial Registration Certificate","Legal","MOIC","Registration","",addDays(todayISO(),300),false],
+    ["Municipality Health Permit","Legal","Capital Municipality","Permit","Renew annually",addDays(todayISO(),20),false],
+    ["VAT Registration Certificate","Financial","NBR Bahrain","Tax","",addDays(todayISO(),365),false],
+    ["Business Bank Account Docs","Financial","BBK","Banking","","",true],
+    ["Machine Supplier Agreement","Supplier","VendTech FZE","Contract","","",true],
+    ["Coffee Supplier Agreement","Supplier","Bahrain Roasters Co.","Contract","",addDays(todayISO(),120),false],
+    ["Protein Supplier Agreement","Supplier","FitFuel Bahrain","Contract","",addDays(todayISO(),25),false],
+    ["NDA — Machine Supplier","Supplier","VendTech FZE","NDA","",addDays(todayISO(),200),true],
+    ["Lease Agreement — City Centre Mall","Property","City Centre Bahrain","Lease","",addDays(todayISO(),200),false],
+    ["Lease Agreement — Seef Business District","Property","Seef Properties","Lease","",addDays(todayISO(),10),false],
+    ["Insurance Policy — Public Liability","Financial","Solidarity Bahrain","Insurance","",addDays(todayISO(),150),false],
+    ["Employment Contract — Ops Manager","HR","Internal","Contract","","",true],
+    ["Employment Contract — Driver","HR","Internal","Contract","",addDays(todayISO(),-3),true],
+    ["Internship Agreement","HR","Internal","Contract","",addDays(todayISO(),40),true],
+  ];
+  return rows.map(r=>({id:uid(), name:r[0], category:r[1], party:r[2], type:r[3], notes:r[4], expiryDate:r[5], confidential:r[6], fileDataUrl:"", fileName:""}));
+}
+
+function seedLocations(){
+  const rows = [
+    ["City Centre Mall","Building 433, Road 2825, Manama","Layla Ahmed — +973 3300 1111","Active"],
+    ["Seef Business District","Al Fateh Highway, Seef, Manama","Yousif Khalil — +973 3300 2222","On Hold"],
+    ["Bahrain Mall","Sanabis, Manama","Fatima Noor — +973 3300 3333","Active"],
+    ["Avenues Bahrain","Al Fateh Corniche, Manama","Omar Rashed — +973 3300 4444","Inactive"],
+  ];
+  return rows.map(r=>({id:uid(), name:r[0], address:r[1], contact:r[2], status:r[3], notes:""}));
+}
+
+function seedMachines(locs){
+  function rnd(){ return Math.floor(1000+Math.random()*9000); }
+  const spec = [
+    ["-1","coffee",0],["-1","coffee",0],["-1","coffee",2],["-1","coffee",2],
+    ["-2","meals",0],["-2","meals",1],["-2","meals",2],
+    ["-3","protein",0],["-3","protein",1],["-3","protein",2],
+  ];
+  return spec.map(s=>({id:uid(), serial: rnd()+s[0], category:s[1], locationId: locs[s[2]] ? locs[s[2]].id : "", status:"Active", notes:""}));
+}
+
+function seedSops(){
+  const defs = [
+    ["Daily Restocking Procedure","Keep every machine fully stocked and presentable.","Route driver","Every morning before 9am","Stock cart, scanner, restock log","Load stock, check expiry dates, top up each slot, wipe down exterior.","Signed restock log per machine","If a slot won't dispense, flag it and skip — do not force it.","Product Expiry Check SOP"],
+    ["Weekly Deep Cleaning","Maintain hygiene standards across all machines.","Route driver","Every Sunday","Cleaning kit, sanitizer, gloves","Power down, clean interior trays, wipe screen and card reader, restart and test a purchase.","Cleaning checklist photo","If a component looks damaged, escalate to maintenance instead of cleaning around it.","Health & Safety Compliance Check"],
+    ["Machine Breakdown Response","Minimize downtime when a machine stops working.","Ops manager","Within 30 min of alert/complaint","Remote diagnostics access, spare parts kit","Check remote status, attempt reset, dispatch technician if unresolved, notify location contact.","Incident ticket with resolution time","If unresolved in 2 hours, post an out-of-order sign and offer refund contact.","Card Reader Troubleshooting"],
+    ["Cash & Payment Reconciliation","Ensure sales figures match actual takings.","Finance","Weekly, every Monday","POS export, bank statement","Export transaction report, compare to bank settlement, log discrepancies.","Reconciliation spreadsheet entry","If a discrepancy exceeds 5 BHD, escalate to founder before closing the week.","—"],
+    ["New Location Onboarding","Get a new site from signed lease to live machine.","Ops manager","Once per new site","Lease, site survey form, install checklist","Confirm power/internet, schedule install, stock initial load, train site contact.","Completed install checklist","If power/internet isn't confirmed, do not schedule installation.","Machine Installation Checklist"],
+    ["Product Expiry Check","Prevent expired stock reaching customers.","Route driver","Every restock visit","Restock log, expiry scanner/app","Check date on each item during restock, pull anything within 3 days of expiry.","Pulled-stock log","If an expired item is found in a machine, log it as an incident, not just a pull.","Daily Restocking Procedure"],
+    ["Supplier Delivery Intake","Verify incoming stock before it enters inventory.","Warehouse lead","On every delivery","Purchase order, delivery note","Match delivery to PO, check quantities and condition, log into inventory.","Signed delivery note","If quantities don't match the PO, hold the delivery and contact the supplier before accepting.","—"],
+    ["Customer Complaint Handling","Resolve customer issues quickly and consistently.","Customer support","Within 24 hours of complaint","Complaint log, refund process","Log complaint, verify against machine transaction data, resolve or refund, follow up.","Complaint resolution entry","If the same machine gets 3+ complaints in a week, trigger a breakdown inspection.","Machine Breakdown Response"],
+    ["Machine Installation Checklist","Ensure a machine is correctly and safely installed.","Installer/technician","On install day","Install tools, leveling kit, network tester","Position and level machine, connect power, test network, run test transaction.","Signed install checklist","If the test transaction fails, do not leave the site — resolve on-site or postpone.","New Location Onboarding"],
+    ["Power Outage Response","Protect equipment and stock during power loss.","Route driver / Ops manager","When outage is reported","Contact list, backup power notes (if any)","Confirm outage with site contact, check for stock spoilage risk, log downtime.","Downtime incident log","If outage exceeds 4 hours, arrange refrigerated stock removal for meal machines.","Machine Breakdown Response"],
+    ["Card Reader Troubleshooting","Restore payment capability without a full breakdown callout.","Route driver","On payment failure report","Reset procedure card, spare reader unit","Power cycle reader, check cable connection, swap reader if needed, test transaction.","Resolution note in ticket","If swap doesn't fix it, escalate to Machine Breakdown Response.","Machine Breakdown Response"],
+    ["Route Planning & Scheduling","Keep restocking routes efficient as machine count grows.","Ops manager","Weekly, every Friday","Machine list, stock-level data","Review stock-out reports, reorder route by priority, publish route for the week.","Published route sheet","If a machine has stocked out twice, move it to a higher-frequency route.","Daily Restocking Procedure"],
+    ["Health & Safety Compliance Check","Stay compliant with municipal food-handling rules.","Ops manager","Monthly","Municipality checklist, permit copies","Inspect machines against municipal checklist, renew permits before expiry, file records.","Signed compliance checklist","If a machine fails inspection, pull it from service until corrected.","Weekly Deep Cleaning"],
+    ["Machine Decommissioning","Remove a machine from a site cleanly.","Ops manager","When a lease ends or machine is retired","Removal crew, final stock pull","Pull remaining stock, final cash collection, disconnect and remove unit, close site record.","Decommission checklist","If final reconciliation doesn't match, resolve before closing the site record.","Cash & Payment Reconciliation"],
+    ["Staff Onboarding & Training","Get new hires operational quickly and safely.","Ops manager","On hire date","SOP library, machine access, uniform/kit","Walk through relevant SOPs, shadow a route, sign off on independent readiness.","Signed training sign-off","If a trainee isn't confident after shadowing, extend training before solo routes.","—"],
+    ["Emergency Contact Protocol","Know who to call when something goes seriously wrong.","All staff","Any emergency (safety, security, major failure)","Emergency contact sheet","Ensure personal safety first, call relevant contact (police/maintenance/founder), log incident.","Incident report","Never attempt electrical repairs without a qualified technician present.","Machine Breakdown Response"],
+  ];
+  return defs.map(d=>({id:uid(), title:d[0], purpose:d[1], responsible:d[2], when:d[3], materials:d[4], steps:d[5], record:d[6], ifWrong:d[7], relatedDocs:d[8]}));
+}
+
+function seedTomorrow(){
+  return [
+    {id:uid(), task:"Call coffee supplier to confirm pricing", importance:"High", done:false},
+    {id:uid(), task:"Follow up with landlord on Seef lease signature", importance:"High", done:false},
+    {id:uid(), task:"Review machine wrap mockups from designer", importance:"Low", done:false},
+  ];
+}
+
+/* ---------------- state ---------------- */
+let state = {
+  tasks: [], documents: [], docFolders: [], locations: [], machines: [], sops: [], tomorrow: [],
+};
+let currentView = "dashboard";
+let checklistFilter = { category:"all", status:"all", q:"" };
+let docFilter = { folder:"all", q:"", from:"", to:"" };
+let unlockedDocs = new Set();
+
+const DB_PATH = "ops";
+
+function seedAll(){
+  const locs = seedLocations();
+  return {
+    tasks: seedTasks(),
+    documents: seedDocuments(),
+    docFolders: seedDocFolders(),
+    locations: locs,
+    machines: seedMachines(locs),
+    sops: seedSops(),
+    tomorrow: seedTomorrow(),
+  };
+}
+
+async function persist(){
+  await SBDB.save(DB_PATH, state);
+}
+
+async function init(){
+  renderSidebar();
+  updateSyncUI();
+  SBDB.onStatusChange(updateSyncUI);
+
+  const loaded = await SBDB.load(DB_PATH, null);
+  if (loaded && loaded.tasks && loaded.tasks.length){
+    state = Object.assign({tasks:[],documents:[],docFolders:[],locations:[],machines:[],sops:[],tomorrow:[]}, loaded);
+  } else {
+    state = seedAll();
+    await persist();
+  }
+  renderAll();
+
+  SBDB.watch(DB_PATH, function(remote){
+    if (!remote) return;
+    state = Object.assign({tasks:[],documents:[],docFolders:[],locations:[],machines:[],sops:[],tomorrow:[]}, remote);
+    renderAll();
+  }, state);
+
+  setInterval(updateSyncUI, 8000);
+}
+
+function renderAll(){
+  safe(renderDashboard, "dashboard");
+  safe(renderChecklist, "checklist");
+  safe(renderDocuments, "documents");
+  safe(renderLocations, "locations");
+  safe(renderMachines, "machines");
+  safe(renderSops, "sops");
+  safe(renderTomorrow, "tomorrow");
+}
+
+async function mutate(fn){
+  fn();
+  renderAll();
+  await persist();
+}
+
+function updateSyncUI(){
+  const s = SBDB.status();
+  const led = document.getElementById("sync-led");
+  const label = document.getElementById("sync-label");
+  if (!led) return;
+  if (s === "connected"){ led.className="led on"; label.textContent="Synced"; }
+  else if (s === "connecting"){ led.className="led off"; label.textContent="Connecting…"; }
+  else { led.className="led off"; label.textContent="Not connected (local only)"; }
+}
+async function manualSync(){
+  await SBDB.syncNow();
+  updateSyncUI();
+}
+
+/* ---------------- nav / theme ---------------- */
+function renderSidebar(){
+  const nav = document.getElementById("navlist");
+  nav.innerHTML = NAV.map(n=>{
+    let badge = "";
+    if (n.id === "checklist"){
+      const c = state.tasks.filter(t=>t.status!=="Done" && (t.priority==="Critical" || (t.dueDate && daysUntil(t.dueDate)<0))).length;
+      if (c>0) badge = `<span class="badge">${c}</span>`;
+    }
+    if (n.id === "documents"){
+      const c = state.documents.filter(d=>d.expiryDate && daysUntil(d.expiryDate)!==null && daysUntil(d.expiryDate)<=30).length;
+      if (c>0) badge = `<span class="badge">${c}</span>`;
+    }
+    return `<button class="${n.id===currentView?'active':''}" onclick="goTo('${n.id}')"><span>${n.label}</span>${badge}</button>`;
+  }).join("");
+}
+function goTo(id){
+  currentView = id;
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  document.getElementById("view-"+id).classList.add("active");
+  renderSidebar();
+}
+function toggleTheme(){
+  const html = document.documentElement;
+  const next = html.getAttribute("data-theme")==="dark" ? "light" : "dark";
+  html.setAttribute("data-theme", next);
+  localStorage.setItem("sb_ops_theme", next);
+}
+(function initTheme(){
+  const saved = localStorage.getItem("sb_ops_theme");
+  if (saved) document.documentElement.setAttribute("data-theme", saved);
+})();
+
+/* ---------------- modal helpers ---------------- */
+function openModal(innerHtml){
+  const root = document.getElementById("modal-root");
+  root.innerHTML = `<div class="modal-overlay" onclick="if(event.target===this) closeModal()"><div class="modal">${innerHtml}</div></div>`;
+}
+function closeModal(){ document.getElementById("modal-root").innerHTML = ""; }
+function confirmModal(message){
+  return new Promise(resolve=>{
+    openModal(`
+      <h3>Are you sure?</h3>
+      <p style="color:var(--muted);font-size:14px;">${esc(message)}</p>
+      <div class="modal-actions">
+        <button class="btn secondary" id="cm-no">No</button>
+        <button class="btn danger" id="cm-yes">Yes</button>
+      </div>`);
+    document.getElementById("cm-no").onclick = ()=>{ closeModal(); resolve(false); };
+    document.getElementById("cm-yes").onclick = ()=>{ closeModal(); resolve(true); };
+  });
+}
+
+/* ================= DASHBOARD ================= */
+function renderDashboard(){
+  const total = state.tasks.length;
+  const done = state.tasks.filter(t=>t.status==="Done").length;
+  const pct = total? Math.round(done/total*100) : 0;
+  const critical = state.tasks.filter(t=>t.status!=="Done" && t.priority==="Critical").length;
+  const overdue = state.tasks.filter(t=>t.status!=="Done" && t.dueDate && daysUntil(t.dueDate)<0).length;
+  const expiringDocs = state.documents.filter(d=>d.expiryDate && daysUntil(d.expiryDate)!==null && daysUntil(d.expiryDate)<=30);
+
+  const byCat = TASK_CATEGORIES.map(cat=>{
+    const items = state.tasks.filter(t=>t.category===cat);
+    const d = items.filter(t=>t.status==="Done").length;
+    return {cat, pct: items.length? Math.round(d/items.length*100):0, count:items.length};
+  });
+
+  const attention = [
+    ...state.tasks.filter(t=>t.status!=="Done" && (t.priority==="Critical" || (t.dueDate && daysUntil(t.dueDate)<0)))
+      .map(t=>({type:"task", label:`${t.title}`, sub:t.dueDate?`Due ${fmtDate(t.dueDate)}`:"No due date", id:t.id})),
+    ...expiringDocs.map(d=>({type:"doc", label:d.name, sub: daysUntil(d.expiryDate)<0 ? `Expired ${fmtDate(d.expiryDate)}` : `Expires ${fmtDate(d.expiryDate)}`, id:d.id})),
+  ].slice(0,8);
+
+  const html = `
+    <div class="view-header"><div><h2>Dashboard</h2><p>Pre-launch snapshot — auto-updates from every section below.</p></div></div>
+    <div class="grid stats">
+      <div class="card stat-card"><div class="label">Launch Progress</div><div class="value amber">${pct}%</div><div class="progress-bar"><div style="width:${pct}%"></div></div></div>
+      <div class="card stat-card"><div class="label">Critical Open Tasks</div><div class="value red">${critical}</div></div>
+      <div class="card stat-card"><div class="label">Overdue Tasks</div><div class="value red">${overdue}</div></div>
+      <div class="card stat-card"><div class="label">Docs Needing Review</div><div class="value amber">${expiringDocs.length}</div></div>
+    </div>
+    <div class="two-col">
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:10px;">Progress by Category</h3>
+        ${byCat.map(c=>`<div style="margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);"><span>${c.cat}</span><span>${c.pct}% (${c.count})</span></div>
+          <div class="progress-bar"><div style="width:${c.pct}%"></div></div>
+        </div>`).join("")}
+        <h3 style="font-size:15px;margin:18px 0 10px;">Needs Attention</h3>
+        ${attention.length ? attention.map(a=>`<div class="list-row"><button class="link" onclick="jumpTo('${a.type}','${a.id}')">${esc(a.label)}</button><span class="mono" style="color:var(--muted);font-size:12px;">${esc(a.sub)}</span></div>`).join("") : `<div class="empty">Nothing needs attention right now.</div>`}
+      </div>
+      <div class="card">
+        <h3 style="font-size:15px;margin-bottom:10px;">For Tomorrow</h3>
+        ${state.tomorrow.length ? state.tomorrow.map(t=>`
+          <div class="checkbox-row" style="padding:6px 0;">
+            <input type="checkbox" ${t.done?"checked":""} onchange="toggleTomorrowFromDash('${t.id}')">
+            <span style="flex:1;font-size:13px;${t.done?'text-decoration:line-through;color:var(--muted);':''}">${esc(t.task)}</span>
+            <span class="led-pill"><span class="dot ${t.importance==='High'?'red':t.importance==='Medium'?'amber':'grey'}"></span>${t.importance}</span>
+          </div>`).join("") : `<div class="empty">Nothing queued for tomorrow.</div>`}
+      </div>
+    </div>
+  `;
+  document.getElementById("view-dashboard").innerHTML = html;
+}
+function jumpTo(type,id){
+  if (type==="task"){ goTo("checklist"); setTimeout(()=>openTaskModal(id),0); }
+  else { goTo("documents"); setTimeout(()=>openDocumentModal(id),0); }
+}
+function toggleTomorrowFromDash(id){
+  mutate(()=>{
+    const t = state.tomorrow.find(x=>x.id===id);
+    if (t) t.done = !t.done;
+  });
+}
+
+/* ================= CHECKLIST ================= */
+function renderChecklist(){
+  let items = state.tasks.filter(t=>{
+    if (checklistFilter.category!=="all" && t.category!==checklistFilter.category) return false;
+    if (checklistFilter.status!=="all" && t.status!==checklistFilter.status) return false;
+    if (checklistFilter.q && !(t.title+t.notes).toLowerCase().includes(checklistFilter.q.toLowerCase())) return false;
+    return true;
+  });
+  const html = `
+    <div class="view-header">
+      <div><h2>Launch Checklist</h2><p>${state.tasks.length} tasks across ${TASK_CATEGORIES.length} categories.</p></div>
+      <button class="btn" onclick="openTaskModal()">+ Add Task</button>
+    </div>
+    <div class="toolbar">
+      <input type="search" placeholder="Search tasks…" value="${esc(checklistFilter.q)}" oninput="checklistFilter.q=this.value; renderChecklist();">
+      <select onchange="checklistFilter.category=this.value; renderChecklist();">
+        <option value="all">All categories</option>
+        ${TASK_CATEGORIES.map(c=>`<option value="${c}" ${checklistFilter.category===c?"selected":""}>${c}</option>`).join("")}
+      </select>
+      <select onchange="checklistFilter.status=this.value; renderChecklist();">
+        <option value="all">All statuses</option>
+        ${TASK_STATUSES.map(s=>`<option value="${s}" ${checklistFilter.status===s?"selected":""}>${s}</option>`).join("")}
+      </select>
+    </div>
+    <table>
+      <thead><tr><th>Task</th><th>Category</th><th>Priority</th><th>Status</th><th>Due</th><th></th></tr></thead>
+      <tbody>
+        ${items.length ? items.map(t=>{
+          const overdue = t.status!=="Done" && t.dueDate && daysUntil(t.dueDate)<0;
+          return `<tr>
+            <td><button class="link" style="background:none;border:none;color:inherit;cursor:pointer;text-align:left;padding:0;font-size:13px;" onclick="openTaskModal('${t.id}')">${esc(t.title)}</button></td>
+            <td>${t.category}</td>
+            <td><span class="led-pill"><span class="dot ${t.priority==='Critical'?'red':t.priority==='High'?'amber':t.priority==='Medium'?'blue':'grey'}"></span>${t.priority}</span></td>
+            <td><span class="led-pill"><span class="dot ${t.status==='Done'?'green':t.status==='Blocked'?'red':t.status==='In Progress'?'blue':'grey'}"></span>${t.status}</span></td>
+            <td class="mono" style="color:${overdue?'var(--red)':'var(--muted)'};">${fmtDate(t.dueDate)}</td>
+            <td class="row-actions"><button onclick="openTaskModal('${t.id}')">Edit</button><button onclick="deleteTask('${t.id}')">Delete</button></td>
+          </tr>`;
+        }).join("") : `<tr><td colspan="6" class="empty">No tasks match your filters.</td></tr>`}
+      </tbody>
+    </table>
+  `;
+  document.getElementById("view-checklist").innerHTML = html;
+}
+function openTaskModal(id){
+  const t = id ? state.tasks.find(x=>x.id===id) : {id:"", title:"", category:TASK_CATEGORIES[0], status:"Not Started", priority:"Medium", dueDate:"", notes:""};
+  openModal(`
+    <h3>${id?"Edit Task":"Add Task"}</h3>
+    <div class="field"><label>Title</label><input id="f-title" value="${esc(t.title)}"></div>
+    <div class="field-row">
+      <div class="field"><label>Category</label><select id="f-category">${TASK_CATEGORIES.map(c=>`<option ${c===t.category?"selected":""}>${c}</option>`).join("")}</select></div>
+      <div class="field"><label>Priority</label><select id="f-priority">${TASK_PRIORITIES.map(p=>`<option ${p===t.priority?"selected":""}>${p}</option>`).join("")}</select></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Status</label><select id="f-status">${TASK_STATUSES.map(s=>`<option ${s===t.status?"selected":""}>${s}</option>`).join("")}</select></div>
+      <div class="field"><label>Due date</label><input id="f-due" type="date" value="${t.dueDate||""}"></div>
+    </div>
+    <div class="field"><label>Notes</label><textarea id="f-notes" rows="3">${esc(t.notes)}</textarea></div>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveTask('${t.id}')">Save</button>
+    </div>
+  `);
+}
+function saveTask(id){
+  const data = {
+    title: document.getElementById("f-title").value.trim(),
+    category: document.getElementById("f-category").value,
+    priority: document.getElementById("f-priority").value,
+    status: document.getElementById("f-status").value,
+    dueDate: document.getElementById("f-due").value,
+    notes: document.getElementById("f-notes").value,
+  };
+  if (!data.title){ return; }
+  mutate(()=>{
+    if (id){ Object.assign(state.tasks.find(x=>x.id===id), data); }
+    else { state.tasks.push(Object.assign({id:uid()}, data)); }
+  });
+  closeModal();
+}
+async function deleteTask(id){
+  const t = state.tasks.find(x=>x.id===id);
+  const ok = await confirmModal(`Delete task "${t?t.title:""}"? This cannot be undone.`);
+  if (!ok) return;
+  mutate(()=>{ state.tasks = state.tasks.filter(x=>x.id!==id); });
+}
+
+/* ================= DOCUMENTS ================= */
+function renderDocuments(){
+  let items = state.documents.filter(d=>{
+    if (docFilter.folder!=="all" && d.category!==docFilter.folder) return false;
+    if (docFilter.q){
+      const hay = [d.name,d.party,d.type,d.notes,d.category].join(" ").toLowerCase();
+      if (!hay.includes(docFilter.q.toLowerCase())) return false;
+    }
+    if (docFilter.from && d.expiryDate && d.expiryDate < docFilter.from) return false;
+    if (docFilter.to && d.expiryDate && d.expiryDate > docFilter.to) return false;
+    return true;
+  });
+  function statusOf(d){
+    if (!d.expiryDate) return {dot:"grey", label:"No expiry"};
+    const du = daysUntil(d.expiryDate);
+    if (du<0) return {dot:"red", label:"🔴 Expired"};
+    if (du<=30) return {dot:"amber", label:"🟠 Expiring soon"};
+    return {dot:"green", label:"🟢 Active"};
+  }
+  const html = `
+    <div class="view-header">
+      <div><h2>Document Library</h2><p>${state.documents.length} documents.</p></div>
+      <button class="btn" onclick="openDocumentModal()">+ Add Document</button>
+    </div>
+    <div class="folder-row">
+      <span class="folder-chip ${docFilter.folder==='all'?'active':''}" onclick="docFilter.folder='all';renderDocuments();">All</span>
+      ${state.docFolders.map(f=>`<span class="folder-chip ${docFilter.folder===f?'active':''}" onclick="docFilter.folder='${esc(f)}';renderDocuments();" ondblclick="removeFolder('${esc(f)}')">${esc(f)}</span>`).join("")}
+      <span class="folder-chip add" ondblclick="addFolder()">+ Add folder</span>
+    </div>
+    <div class="toolbar">
+      <input type="search" placeholder="Search documents…" value="${esc(docFilter.q)}" oninput="docFilter.q=this.value; renderDocuments();">
+      <input type="date" title="Expiring from" value="${docFilter.from}" onchange="docFilter.from=this.value; renderDocuments();">
+      <input type="date" title="Expiring to" value="${docFilter.to}" onchange="docFilter.to=this.value; renderDocuments();">
+    </div>
+    <table>
+      <thead><tr><th>Name</th><th>Category</th><th>Party</th><th>Expiry</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        ${items.length ? items.map(d=>{
+          const s = statusOf(d);
+          return `<tr>
+            <td><button class="link" style="background:none;border:none;color:inherit;cursor:pointer;text-align:left;padding:0;font-size:13px;" onclick="openDocumentModal('${d.id}')">${esc(d.name)}</button>${d.confidential?' <span class="conf-lock">🔒</span>':''}</td>
+            <td>${esc(d.category)}</td>
+            <td>${esc(d.party)}</td>
+            <td class="mono">${fmtDate(d.expiryDate)}</td>
+            <td><span class="led-pill"><span class="dot ${s.dot}"></span>${s.label}</span></td>
+            <td class="row-actions"><button onclick="openDocumentModal('${d.id}')">Open</button><button onclick="deleteDocument('${d.id}')">Delete</button></td>
+          </tr>`;
+        }).join("") : `<tr><td colspan="6" class="empty">No documents match your filters.</td></tr>`}
+      </tbody>
+    </table>
+  `;
+  document.getElementById("view-documents").innerHTML = html;
+}
+function addFolder(){
+  const name = prompt("New folder name:");
+  if (!name) return;
+  mutate(()=>{ if(!state.docFolders.includes(name)) state.docFolders.push(name); });
+}
+async function removeFolder(name){
+  const ok = await confirmModal(`Remove folder "${name}"? Documents keep their category label but it leaves the folder list.`);
+  if (!ok) return;
+  mutate(()=>{ state.docFolders = state.docFolders.filter(f=>f!==name); if(docFilter.folder===name) docFilter.folder="all"; });
+}
+function openDocumentModal(id){
+  const d = id ? state.documents.find(x=>x.id===id) : null;
+  if (d && d.confidential && !unlockedDocs.has(d.id)){
+    openModal(`
+      <h3>Confidential Document</h3>
+      <p style="color:var(--muted);font-size:14px;">Enter the 4-digit access code to view "${esc(d.name)}".</p>
+      <div class="field"><input id="f-code" type="password" maxlength="4" placeholder="••••"></div>
+      <div class="modal-actions">
+        <button class="btn secondary" onclick="closeModal()">Cancel</button>
+        <button class="btn" onclick="checkDocCode('${d.id}')">Unlock</button>
+      </div>
+    `);
+    return;
+  }
+  renderDocumentForm(d);
+}
+function checkDocCode(id){
+  const code = document.getElementById("f-code").value;
+  if (code === DOC_ACCESS_CODE){
+    unlockedDocs.add(id);
+    renderDocumentForm(state.documents.find(x=>x.id===id));
+  } else {
+    alert("Incorrect code.");
+  }
+}
+function renderDocumentForm(d){
+  d = d || {id:"", name:"", category: state.docFolders[0]||"", party:"", type:"", notes:"", expiryDate:"", confidential:false, fileDataUrl:"", fileName:""};
+  openModal(`
+    <h3>${d.id?"Edit Document":"Add Document"}</h3>
+    <div class="field"><label>Name</label><input id="f-name" value="${esc(d.name)}"></div>
+    <div class="field-row">
+      <div class="field"><label>Category / Folder</label><select id="f-cat">${state.docFolders.map(f=>`<option ${f===d.category?"selected":""}>${esc(f)}</option>`).join("")}</select></div>
+      <div class="field"><label>Party</label><input id="f-party" value="${esc(d.party)}"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Type</label><input id="f-type" value="${esc(d.type)}"></div>
+      <div class="field"><label>Expiry date</label><input id="f-expiry" type="date" value="${d.expiryDate||""}"></div>
+    </div>
+    <div class="field"><label>Notes</label><textarea id="f-dnotes" rows="2">${esc(d.notes)}</textarea></div>
+    <div class="field checkbox-row"><input id="f-conf" type="checkbox" ${d.confidential?"checked":""}><label style="margin:0;">Confidential (requires access code)</label></div>
+    <div class="field"><label>File</label><input id="f-file" type="file">
+      ${d.fileName ? `<span class="mono" style="font-size:12px;color:var(--muted);">Current: ${esc(d.fileName)} — <a href="#" onclick="viewDocFile('${d.id}');return false;">view</a></span>` : ""}
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn" onclick="saveDocument('${d.id}')">Save</button>
+    </div>
+  `);
+}
+function viewDocFile(id){
+  const d = state.documents.find(x=>x.id===id);
+  if (!d || !d.fileDataUrl) return;
+  openModal(`
+    <h3>${esc(d.fileName)}</h3>
+    <iframe src="${d.fileDataUrl}" style="width:100%;height:60vh;border:1px solid var(--border);border-radius:8px;background:#fff;"></iframe>
+    <div class="modal-actions">
+      <a class="btn secondary" href="${d.fileDataUrl}" download="${esc(d.fileName)}" style="text-decoration:none;text-align:center;">Download</a>
+      <button class="btn" onclick="closeModal()">Close</button>
+    </div>
+  `);
+}
+async function saveDocument(id){
+  const fileInput = document.getElementById("f-file");
+  const base = {
+    name: document.getElementById("f-name").value.trim(),
+    category: document.getElementById("f-cat").value,
+    party: document.getElementById("f-party").value,
+    type: document.getElementById("f-type").value,
+    notes: document.getElementById("f-dnotes").value,
+    expiryDate: document.getElementById("f-expiry").value,
+    confidential: document.getElementById("f-conf").checked,
+  };
+  if (!base.name) return;
+  function finish(fileDataUrl, fileName){
+    mutate(()=>{
+      if (id){
+        const doc = state.documents.find(x=>x.id===id);
+        Object.assign(doc, base);
+        if (fileDataUrl){ doc.fileDataUrl = fileDataUrl; doc.fileName = fileName; }
+      } else {
+        state.documents.push(Object.assign({id:uid(), fileDataUrl: fileDataUrl||"", fileName: fileName||""}, base));
+      }
+    });
+    closeModal();
+  }
+  if (fileInput.files && fileInput.files[0]){
+    const file = fileInput.files[0];
+    const reader = new FileReader();
+    reader.onload = ()=> finish(reader.result, file.name);
+    reader.readAsDataURL(file);
+  } else {
+    finish(null, null);
+  }
+}
+async function deleteDocument(id){
+  const d = state.documents.find(x=>x.id===id);
+  const ok = await confirmModal(`Delete document "${d?d.name:""}"? This cannot be undone.`);
+  if (!ok) return;
+  mutate(()=>{ state.documents = state.documents.filter(x=>x.id!==id); });
+}
+
+/* ================= LOCATIONS ================= */
+function renderLocations(){
+  const html = `
+    <div class="view-header">
+      <div><h2>Locations</h2><p>${state.locations.length} sites.</p></div>
+      <button class="btn" onclick="openLocationModal()">+ Add Location</button>
+    </div>
+    <div class="toolbar"><input type="search" id="loc-search" placeholder="Search by name, address, or machine serial…" oninput="renderLocations()"></div>
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));">
+      ${renderLocationCards()}
+    </div>
+  `;
+  document.getElementById("view-locations").innerHTML = html;
+}
+function renderLocationCards(){
+  const qEl = document.getElementById("loc-search");
+  const q = (qEl ? qEl.value : "").toLowerCase();
+  let locs = state.locations.filter(l=>{
+    if (!q) return true;
+    if ((l.name+l.address).toLowerCase().includes(q)) return true;
+    return state.machines.some(m=>m.locationId===l.id && m.serial.toLowerCase().includes(q));
+  });
+  if (!locs.length) return `<div class="empty">No locations match your search.</div>`;
+  return locs.map(l=>{
+    const count = state.machines.filter(m=>m.locationId===l.id).length;
+    return `<div class="card" style="cursor:pointer;" onclick="openLocationDetail('${l.id}')">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <h3 style="font-size:15px;">${esc(l.name)}</h3>
+        <span class="led-pill"><span class="dot ${l.status==='Active'?'green':l.status==='On Hold'?'amber':'grey'}"></span>${l.status}</span>
+      </div>
+      <p style="color:var(--muted);font-size:12px;margin:8px 0;">${esc(l.address)}</p>
+      <p class="mono" style="font-size:12px;color:var(--muted);">${count} machine${count===1?"":"s"}</p>
+    </div>`;
+  }).join("");
+}
+function openLocationDetail(id){
+  const l = state.locations.find(x=>x.id===id);
+  const machines = state.machines.filter(m=>m.locationId===id);
+  openModal(`
+    <h3>${esc(l.name)}</h3>
+    <p style="font-size:13px;color:var(--muted);">${esc(l.address)}<br>
+      <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.address)}" target="_blank">Open in Google Maps ↗</a></p>
+    <p style="font-size:13px;">Contact: ${esc(l.contact)||"—"}</p>
+    <p style="font-size:13px;">Status: <span class="led-pill"><span class="dot ${l.status==='Active'?'green':l.status==='On Hold'?'amber':'grey'}"></span>${l.status}</span></p>
+    <h4 style="font-size:13px;margin:16px 0 8px;">Assigned Machines</h4>
+    <table><thead><tr><th>Serial</th><th>Type</th><th>Status</th></tr></thead>
+    <tbody>${machines.length ? machines.map(m=>`<tr><td class="mono">${esc(m.serial)}</td><td>${catLabel(m.category)}</td><td>${esc(m.status)}</td></tr>`).join("") : `<tr><td colspan="3" class="empty">No machines assigned.</td></tr>`}</tbody></table>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal()">Close</button>
+      <button class="btn" onclick="closeModal();openLocationModal('${l.id}')">Edit</button>
+    </div>
+  `);
+}
+function openLocationModal(id){
+  const l = id ? state.locations.find(x=>x.id===id) : {id:"", name:"", address:"", contact:"", status:"Active", notes:""};
+  openModal(`
+    <h3>${id?"Edit Location":"Add Location"}</h3>
+    <div class="field"><label>Name</label><input id="f-lname" value="${esc(l.name)}"></div>
+    <div class="field"><label>Address</label><input id="f-laddr" value="${esc(l.address)}"></div>
+    <div class="field-row">
+      <div class="field"><label>Contact</label><input id="f-lcontact" value="${esc(l.contact)}"></div>
+      <div class="field"><label>Status</label><select id="f-lstatus"><option ${l.status==='Active'?'selected':''}>Active</option><option ${l.status==='Inactive'?'selected':''}>Inactive</option><option ${l.status==='On Hold'?'selected':''}>On Hold</option></select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal()">Cancel</button>
+      ${id?`<button class="btn danger" onclick="deleteLocation('${id}')">Delete</button>`:""}
+      <button class="btn" onclick="saveLocation('${id}')">Save</button>
+    </div>
+  `);
+}
+function saveLocation(id){
+  const data = {
+    name: document.getElementById("f-lname").value.trim(),
+    address: document.getElementById("f-laddr").value,
+    contact: document.getElementById("f-lcontact").value,
+    status: document.getElementById("f-lstatus").value,
+  };
+  if (!data.name) return;
+  mutate(()=>{
+    if (id){ Object.assign(state.locations.find(x=>x.id===id), data); }
+    else { state.locations.push(Object.assign({id:uid(), notes:""}, data)); }
+  });
+  closeModal();
+}
+async function deleteLocation(id){
+  const l = state.locations.find(x=>x.id===id);
+  const ok = await confirmModal(`Delete location "${l?l.name:""}"? Machines assigned here will be unassigned.`);
+  if (!ok) return;
+  mutate(()=>{
+    state.locations = state.locations.filter(x=>x.id!==id);
+    state.machines.forEach(m=>{ if(m.locationId===id) m.locationId=""; });
+  });
+  closeModal();
+}
+
+/* ================= MACHINES ================= */
+function catLabel(c){ return c==="coffee"?"Coffee":c==="meals"?"Meals":"Protein"; }
+function renderMachines(){
+  const html = `
+    <div class="view-header">
+      <div><h2>Machines</h2><p>${state.machines.length} units tracked by serial number.</p></div>
+      <button class="btn" onclick="openMachineModal()">+ Add Machine</button>
+    </div>
+    <table>
+      <thead><tr><th>Serial</th><th>Type</th><th>Location</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        ${state.machines.length ? state.machines.map(m=>{
+          const loc = state.locations.find(l=>l.id===m.locationId);
+          return `<tr>
+            <td class="mono">${esc(m.serial)}</td>
+            <td>${catLabel(m.category)}</td>
+            <td>${loc?`${esc(loc.name)} · <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.address)}" target="_blank">map ↗</a>`:'<span style="color:var(--muted);">Unassigned</span>'}</td>
+            <td><span class="led-pill"><span class="dot ${m.status==='Active'?'green':'grey'}"></span>${m.status}</span></td>
+            <td class="row-actions"><button onclick="openMachineModal('${m.id}')">Edit</button><button onclick="deleteMachine('${m.id}')">Delete</button></td>
+          </tr>`;
+        }).join("") : `<tr><td colspan="5" class="empty">No machines yet.</td></tr>`}
+      </tbody>
+    </table>
+  `;
+  document.getElementById("view-machines").innerHTML = html;
+}
+function openMachineModal(id){
+  const m = id ? state.machines.find(x=>x.id===id) : {id:"", serial:"", category:"coffee", locationId:"", status:"Active", notes:""};
+  openModal(`
+    <h3>${id?"Edit Machine":"Add Machine"}</h3>
+    <div class="field"><label>Serial number (format: 1234-1 coffee / -2 meals / -3 protein)</label><input id="f-serial" value="${esc(m.serial)}"></div>
+    <div class="field-row">
+      <div class="field"><label>Type</label><select id="f-mcat"><option value="coffee" ${m.category==='coffee'?'selected':''}>Coffee</option><option value="meals" ${m.category==='meals'?'selected':''}>Meals</option><option value="protein" ${m.category==='protein'?'selected':''}>Protein</option></select></div>
+      <div class="field"><label>Status</label><select id="f-mstatus"><option ${m.status==='Active'?'selected':''}>Active</option><option ${m.status==='Inactive'?'selected':''}>Inactive</option><option ${m.status==='Maintenance'?'selected':''}>Maintenance</option></select></div>
+    </div>
+    <div class="field"><label>Location</label><select id="f-mloc"><option value="">Unassigned</option>${state.locations.map(l=>`<option value="${l.id}" ${l.id===m.locationId?'selected':''}>${esc(l.name)}</option>`).join("")}</select></div>
+    <div class="modal-actions">
+      <button class="btn secondary" onclick="closeModal()">Cancel</button>
+      ${id?`<button class="btn danger" onclick="deleteMachine('${id}')">Delete</button>`:""}
+      <button class="btn" onclick="saveMachine('${id}')">Save</button>
+    </div>
+  `);
+}
+function saveMachine(id){
+  const data = {
+    serial: document.getElementById("f-serial").value.trim(),
+    category: document.getElementById("f-mcat").value,
+    status: document.getElementById("f-mstatus").value,
+    locationId: document.getElementById("f-mloc").value,
+  };
+  if (!data.serial) return;
+  mutate(()=>{
+    if (id){ Object.assign(state.machines.find(x=>x.id===id), data); }
+    else { state.machines.push(Object.assign({id:uid(), notes:""}, data)); }
+  });
+  closeModal();
+}
+async function deleteMachine(id){
+  const ok = await confirmModal("Delete this machine? This cannot be undone.");
+  if (!ok) return;
+  mutate(()=>{ state.machines = state.machines.filter(x=>x.id!==id); });
+  closeModal();
+}
+
+/* ================= SOPs ================= */
+let openSopId = null;
+function renderSops(){
+  const html = `
+    <div class="view-header"><div><h2>SOP Library</h2><p>${state.sops.length} standard operating procedures.</p></div></div>
+    ${state.sops.map(s=>`
+      <div class="sop-item ${openSopId===s.id?'open':''}">
+        <div class="sop-head" onclick="toggleSop('${s.id}')"><h4>${esc(s.title)}</h4><span class="mono" style="color:var(--muted);font-size:12px;">${openSopId===s.id?"▲":"▼"}</span></div>
+        <div class="sop-body">
+          ${["purpose","responsible","when","materials","steps","record","ifWrong","relatedDocs"].map(f=>`
+            <div class="sop-field"><label>${sopLabel(f)}</label><textarea onchange="updateSop('${s.id}','${f}',this.value)">${esc(s[f])}</textarea></div>
+          `).join("")}
+        </div>
+      </div>
+    `).join("")}
+  `;
+  document.getElementById("view-sops").innerHTML = html;
+}
+function sopLabel(f){
+  return {purpose:"Purpose", responsible:"Responsible", when:"When", materials:"Materials", steps:"Steps", record:"Record", ifWrong:"If something goes wrong", relatedDocs:"Related documents"}[f];
+}
+function toggleSop(id){ openSopId = openSopId===id ? null : id; renderSops(); }
+function updateSop(id, field, value){
+  mutate(()=>{ const s = state.sops.find(x=>x.id===id); if (s) s[field]=value; });
+}
+
+/* ================= TOMORROW ================= */
+function renderTomorrow(){
+  const html = `
+    <div class="view-header">
+      <div><h2>For Tomorrow</h2><p>Quick handoff list — mirrored live on the Dashboard.</p></div>
+      <button class="btn" onclick="addTomorrow()">+ Add Item</button>
+    </div>
+    ${state.tomorrow.length ? state.tomorrow.map(t=>`
+      <div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:10px;">
+        <input type="checkbox" ${t.done?"checked":""} onchange="toggleTomorrow('${t.id}')">
+        <span style="flex:1;${t.done?'text-decoration:line-through;color:var(--muted);':''}">${esc(t.task)}</span>
+        <select onchange="setTomorrowImportance('${t.id}', this.value)">
+          <option ${t.importance==='High'?'selected':''}>High</option>
+          <option ${t.importance==='Medium'?'selected':''}>Medium</option>
+          <option ${t.importance==='Low'?'selected':''}>Low</option>
+        </select>
+        <button class="btn small secondary" onclick="removeTomorrow('${t.id}')">Remove</button>
+      </div>
+    `).join("") : `<div class="empty">Nothing queued for tomorrow.</div>`}
+  `;
+  document.getElementById("view-tomorrow").innerHTML = html;
+}
+function addTomorrow(){
+  const task = prompt("Task for tomorrow:");
+  if (!task) return;
+  mutate(()=>{ state.tomorrow.push({id:uid(), task, importance:"Medium", done:false}); });
+}
+function toggleTomorrow(id){ mutate(()=>{ const t=state.tomorrow.find(x=>x.id===id); if(t) t.done=!t.done; }); }
+function setTomorrowImportance(id, val){ mutate(()=>{ const t=state.tomorrow.find(x=>x.id===id); if(t) t.importance=val; }); }
+function removeTomorrow(id){ mutate(()=>{ state.tomorrow = state.tomorrow.filter(x=>x.id!==id); }); }
+
+/* ---------------- boot ---------------- */
+init();
+</script>
+</body>
+</html>
