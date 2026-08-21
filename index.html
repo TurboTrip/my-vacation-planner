@@ -3,238 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RentGuard Bahrain — Fair Rent Estimator &amp; Guaranteed Rent</title>
-<style>
-    :root {
-        --navy: #0f2137;
-        --navy-2: #16324f;
-        --gold: #c9a227;
-        --teal: #2f7a6b;
-        --bg: #f4f6f8;
-        --card: #ffffff;
-        --text: #1c2733;
-        --muted: #5a6472;
-        --border: #e1e5ea;
-        --danger: #a03030;
-    }
-    * { box-sizing: border-box; }
-    body {
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        line-height: 1.5;
-    }
-    a { color: var(--teal); }
-
-    /* ---- Header / nav ---- */
-    .site-header {
-        background: var(--navy);
-        color: #fff;
-        padding: 14px 24px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        flex-wrap: wrap;
-        gap: 10px;
-        position: sticky;
-        top: 0;
-        z-index: 10;
-    }
-    .brand { font-size: 20px; font-weight: 700; letter-spacing: 0.3px; }
-    .brand span { color: var(--gold); }
-    .site-header nav { display: flex; gap: 20px; flex-wrap: wrap; }
-    .site-header nav a {
-        color: #cfd8e3;
-        text-decoration: none;
-        font-size: 14px;
-        font-weight: 600;
-    }
-    .site-header nav a:hover { color: #fff; }
-
-    /* ---- Hero ---- */
-    .hero {
-        background: linear-gradient(135deg, var(--navy) 0%, var(--navy-2) 60%, #1d4a63 100%);
-        color: #fff;
-        padding: 56px 24px 64px;
-        text-align: center;
-    }
-    .hero h1 { font-size: 34px; margin: 0 0 12px; }
-    .hero p { max-width: 640px; margin: 0 auto; color: #d7dee6; font-size: 16px; }
-    .hero .cta { margin-top: 26px; }
-    .hero .cta a {
-        display: inline-block;
-        background: var(--gold);
-        color: #1c1c1c;
-        text-decoration: none;
-        font-weight: 700;
-        padding: 12px 26px;
-        border-radius: 6px;
-    }
-
-    .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
-    section.block { padding: 56px 0; }
-    section.block h2 { font-size: 26px; margin: 0 0 8px; }
-    section.block .lede { color: var(--muted); margin: 0 0 30px; max-width: 720px; }
-
-    /* ---- Estimator ---- */
-    .estimate-grid {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 24px;
-        align-items: start;
-    }
-    @media (max-width: 900px) {
-        .estimate-grid { grid-template-columns: 1fr; }
-    }
-    .card {
-        background: var(--card);
-        border: 1px solid var(--border);
-        border-radius: 10px;
-        padding: 24px;
-        box-shadow: 0 2px 10px rgba(15, 33, 55, 0.06);
-    }
-    .card h3 { margin-top: 0; font-size: 17px; }
-    label { display: block; margin: 14px 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
-    label:first-child { margin-top: 0; }
-    input, select {
-        width: 100%;
-        padding: 10px 12px;
-        border: 1px solid var(--border);
-        border-radius: 6px;
-        font-size: 14px;
-        background: #fff;
-        color: var(--text);
-    }
-    input:focus, select:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
-    .row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    @media (max-width: 560px) { .row3 { grid-template-columns: 1fr; } }
-    .checkboxes {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 8px 16px;
-        margin-top: 6px;
-    }
-    .checkboxes label {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin: 0;
-        font-weight: 400;
-        font-size: 14px;
-        color: var(--text);
-    }
-    .checkboxes input { width: auto; }
-    button.primary {
-        margin-top: 20px;
-        width: 100%;
-        background: var(--teal);
-        color: #fff;
-        border: none;
-        padding: 13px 20px;
-        border-radius: 6px;
-        font-size: 15px;
-        font-weight: 700;
-        cursor: pointer;
-    }
-    button.primary:hover { background: #256459; }
-
-    .result-card { min-height: 200px; }
-    .placeholder { color: var(--muted); font-size: 14px; }
-    .headline { font-size: 24px; font-weight: 800; color: var(--navy); margin-bottom: 6px; }
-    .confidence {
-        display: inline-block;
-        padding: 3px 10px;
-        border-radius: 20px;
-        font-weight: 700;
-        font-size: 12px;
-        color: #fff;
-    }
-    .conf-High { background: #1a7a1a; }
-    .conf-Medium { background: #b08a00; }
-    .conf-Low, .conf-None { background: var(--danger); }
-    .compare-box {
-        margin-top: 18px;
-        padding: 16px;
-        background: #f7f9fa;
-        border-radius: 8px;
-        border: 1px solid var(--border);
-    }
-    .compare-box .row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px; }
-    .compare-box .guaranteed-row {
-        font-size: 18px;
-        font-weight: 800;
-        color: var(--teal);
-        border-top: 1px dashed var(--border);
-        margin-top: 8px;
-        padding-top: 8px;
-    }
-    .explanation { font-size: 13.5px; color: var(--muted); margin-top: 10px; }
-
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
-    th, td { border: 1px solid var(--border); padding: 7px 8px; text-align: left; vertical-align: top; }
-    th { background: #f0f2f5; }
-    .tier-badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; color: #fff; font-weight: 700; }
-    .tier-same_block { background: #1a7a1a; }
-    .tier-nearby { background: #b08a00; }
-    .tier-wider { background: #6a6a6a; }
-    .notes { font-size: 12.5px; color: var(--muted); margin-top: 14px; }
-    .notes ul { margin: 4px 0 0 18px; padding: 0; }
-
-    /* ---- How it works ---- */
-    .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
-    @media (max-width: 900px) { .steps { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 560px) { .steps { grid-template-columns: 1fr; } }
-    .step { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
-    .step .num {
-        display: inline-flex; align-items: center; justify-content: center;
-        width: 30px; height: 30px; border-radius: 50%;
-        background: var(--navy); color: #fff; font-weight: 700; font-size: 14px;
-        margin-bottom: 10px;
-    }
-    .step h4 { margin: 0 0 6px; font-size: 15px; }
-    .step p { margin: 0; font-size: 13.5px; color: var(--muted); }
-
-    /* ---- Areas ---- */
-    .area-group { margin-bottom: 22px; }
-    .area-group h4 { font-size: 14px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 10px; }
-    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
-    .chip {
-        background: #fff;
-        border: 1px solid var(--border);
-        border-radius: 20px;
-        padding: 6px 14px;
-        font-size: 13.5px;
-        color: var(--text);
-    }
-
-    footer {
-        background: var(--navy);
-        color: #cfd8e3;
-        padding: 28px 24px;
-        font-size: 13px;
-    }
-    footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-    footer a { color: #fff; }
-    .disclaimer-strip {
-        background: #fff6e0;
-        border-top: 1px solid #eddca0;
-        border-bottom: 1px solid #eddca0;
-        color: #6b5300;
-        font-size: 13px;
-        text-align: center;
-        padding: 10px 16px;
-    }
-</style>
+<title>RentGuard Bahrain — Fair Rent Estimates &amp; Guaranteed Rent</title>
+<link rel="stylesheet" href="css/site.css">
 </head>
 <body>
 
 <header class="site-header">
-    <div class="brand">RentGuard <span>Bahrain</span></div>
+    <a class="brand" href="index.html">RentGuard <span>Bahrain</span></a>
     <nav>
-        <a href="#estimate">Estimate Rent</a>
-        <a href="#how-it-works">How It Works</a>
-        <a href="#areas">Areas Covered</a>
+        <a href="index.html" class="active">Home</a>
+        <a href="about.html">About Us</a>
+        <a href="apply.html" class="nav-cta">Apply</a>
     </nav>
 </header>
 
@@ -245,128 +24,71 @@
 <section class="hero">
     <div class="wrap">
         <h1>Know the fair rent before you sign — or guarantee it before you lease out.</h1>
-        <p>Enter a Bahrain property's block, road, and details. RentGuard compares it against similar properties in the same block, nearby blocks, and the wider area to estimate a fair market rent, then works out a Guaranteed Rent landlords can rely on even if a tenant stops paying.</p>
-        <div class="cta"><a href="#estimate">Estimate My Rent →</a></div>
+        <p class="lede">RentGuard compares your Bahrain property against similar properties in the same block, nearby blocks, and the wider area to estimate a fair market rent — then works out a Guaranteed Rent landlords can rely on even if a tenant stops paying.</p>
+        <div class="cta">
+            <a class="btn btn-gold" href="apply.html">Apply Now →</a>
+            <a class="btn btn-outline" href="about.html">About Us</a>
+        </div>
     </div>
 </section>
 
-<section id="estimate" class="block wrap">
-    <h2>Property Details</h2>
-    <p class="lede">Fill in the property's location and attributes. Add the actual rent to see the RentGuard Guaranteed Rent as well.</p>
-
-    <div class="estimate-grid">
-        <div class="card">
-            <h3>1. Property</h3>
-            <form id="rentguard-form">
-                <div class="row3">
-                    <div>
-                        <label for="block">Block Number</label>
-                        <input type="number" id="block" required min="1" placeholder="e.g. 338">
-                    </div>
-                    <div>
-                        <label for="road">Road Number</label>
-                        <input type="number" id="road" required min="1" placeholder="e.g. 15">
-                    </div>
-                    <div>
-                        <label for="building">Building / House No.</label>
-                        <input type="number" id="building" required min="1" placeholder="e.g. 1220">
-                    </div>
-                </div>
-
-                <div class="row3">
-                    <div>
-                        <label for="propertyType">Property Type</label>
-                        <select id="propertyType" required>
-                            <option value="apartment">Apartment</option>
-                            <option value="duplex">Duplex</option>
-                            <option value="townhouse">Townhouse</option>
-                            <option value="villa">Villa</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="bedrooms">Bedrooms</label>
-                        <select id="bedrooms" required>
-                            <option value="1">1</option>
-                            <option value="2" selected>2</option>
-                            <option value="3">3</option>
-                            <option value="4">4</option>
-                            <option value="5">5</option>
-                            <option value="6">6</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label for="sizeSqm">Size (sqm)</label>
-                        <input type="number" id="sizeSqm" required min="1" placeholder="e.g. 110">
-                    </div>
-                </div>
-
-                <label for="furnished">Furnishing Status</label>
-                <select id="furnished" required>
-                    <option value="unfurnished">Unfurnished</option>
-                    <option value="semi-furnished">Semi-furnished</option>
-                    <option value="furnished">Furnished</option>
-                </select>
-
-                <label>Other Important Features</label>
-                <div class="checkboxes" id="feature-checkboxes">
-                    <label><input type="checkbox" value="sea view"> Sea view</label>
-                    <label><input type="checkbox" value="pool"> Shared pool</label>
-                    <label><input type="checkbox" value="private pool"> Private pool</label>
-                    <label><input type="checkbox" value="gym"> Gym</label>
-                    <label><input type="checkbox" value="covered parking"> Covered parking</label>
-                    <label><input type="checkbox" value="maid room"> Maid room</label>
-                    <label><input type="checkbox" value="balcony"> Balcony</label>
-                    <label><input type="checkbox" value="private garden"> Private garden</label>
-                    <label><input type="checkbox" value="renovated"> Recently renovated</label>
-                    <label><input type="checkbox" value="central a/c"> Central A/C</label>
-                </div>
-
-                <label for="actualRent">Actual Monthly Rent (BHD) — optional</label>
-                <input type="number" id="actualRent" min="0" step="1" placeholder="e.g. 500">
-
-                <button type="button" class="primary" onclick="runRentGuard()">Calculate RentGuard</button>
-            </form>
+<section class="block wrap">
+    <h2>Why RentGuard</h2>
+    <p class="lede">A data-driven way to answer the question every landlord and tenant in Bahrain asks: is this rent actually fair?</p>
+    <div class="value-grid">
+        <div class="card value-card">
+            <div class="icon">📍</div>
+            <h4>Hyper-local matching</h4>
+            <p>Comparables are weighted by block first, then nearby blocks in the same area, then the wider Bahrain market — not a flat national average.</p>
         </div>
+        <div class="card value-card">
+            <div class="icon">📊</div>
+            <h4>Transparent scoring</h4>
+            <p>Every comparable shown comes with a match score and a plain-language reason it was included — nothing is a black box.</p>
+        </div>
+        <div class="card value-card">
+            <div class="icon">🛡️</div>
+            <h4>Guaranteed Rent floor</h4>
+            <p>Guaranteed Rent is always the lower of actual rent and the market estimate, so landlords are never guaranteed more than fair value.</p>
+        </div>
+        <div class="card value-card">
+            <div class="icon">🇧🇭</div>
+            <h4>Bahrain-wide coverage</h4>
+            <p>Reference listings across 20 areas — from Manama and Juffair to Amwaj Islands, Riffa, and Durrat Al Bahrain.</p>
+        </div>
+    </div>
+</section>
 
-        <div class="card result-card">
-            <h3>2. Result</h3>
-            <div id="result">
-                <p class="placeholder">Fill in the form and click <strong>Calculate RentGuard</strong> to see the estimated market rent, comparable properties, and (if you entered an actual rent) the Guaranteed Rent.</p>
+<section id="how-it-works" class="block alt-bg">
+    <div class="wrap">
+        <h2>How it works</h2>
+        <p class="lede">Four steps from your property details to a defensible rent number.</p>
+        <div class="steps">
+            <div class="step">
+                <div class="num">1</div>
+                <h4>Find comparables</h4>
+                <p>Searches reference listings in the same block first, then nearby blocks in the same area, then the wider Bahrain market as a fallback.</p>
+            </div>
+            <div class="step">
+                <div class="num">2</div>
+                <h4>Score similarity</h4>
+                <p>Each comparable is scored on location tier, property type, bedroom count, size, furnishing, feature overlap, and listing recency.</p>
+            </div>
+            <div class="step">
+                <div class="num">3</div>
+                <h4>Weighted estimate</h4>
+                <p>The best-matching comparables are averaged by price-per-sqm, then adjusted for furnishing level and premium features.</p>
+            </div>
+            <div class="step">
+                <div class="num">4</div>
+                <h4>Guaranteed Rent</h4>
+                <p>Enter the actual rent and RentGuard takes the <strong>lower</strong> of the actual rent and the market estimate.</p>
             </div>
         </div>
     </div>
-
-    <div id="comparables-wrap"></div>
 </section>
 
-<section id="how-it-works" class="block wrap">
-    <h2>How the algorithm works</h2>
-    <p class="lede">RentGuard doesn't guess — it finds comparable Bahrain properties and weighs how similar each one really is before producing an estimate.</p>
-    <div class="steps">
-        <div class="step">
-            <div class="num">1</div>
-            <h4>Find comparables</h4>
-            <p>Searches reference listings in the same block first, then nearby blocks in the same area, then the wider Bahrain market as a fallback.</p>
-        </div>
-        <div class="step">
-            <div class="num">2</div>
-            <h4>Score similarity</h4>
-            <p>Each comparable is scored on location tier, property type, bedroom count, size, furnishing, feature overlap, and how recent the listing is.</p>
-        </div>
-        <div class="step">
-            <div class="num">3</div>
-            <h4>Weighted estimate</h4>
-            <p>The best-matching comparables are averaged by price-per-sqm, then adjusted for furnishing level and premium features to size the estimate to your property.</p>
-        </div>
-        <div class="step">
-            <div class="num">4</div>
-            <h4>Guaranteed Rent</h4>
-            <p>If you provide the actual rent, RentGuard takes the <strong>lower</strong> of the actual rent and the market estimate — landlords are never guaranteed more than fair value.</p>
-        </div>
-    </div>
-</section>
-
-<section id="areas" class="block wrap">
+<section class="block wrap">
     <h2>Areas covered</h2>
     <p class="lede">The reference dataset includes 10 sample listings across each of these 20 Bahrain areas (200 listings total).</p>
 
@@ -412,6 +134,12 @@
     </div>
 </section>
 
+<section class="cta-banner">
+    <h2>Ready to find your fair rent?</h2>
+    <p>It takes less than a minute — no account required.</p>
+    <a class="btn btn-gold" href="apply.html">Apply Now →</a>
+</section>
+
 <footer>
     <div class="wrap">
         <div>© RentGuard Bahrain — a Turbo Trip project. <a href="Form">Also see our Vacation Planner →</a></div>
@@ -419,91 +147,5 @@
     </div>
 </footer>
 
-<script src="js/rentguard-data.js"></script>
-<script src="js/rentguard-algorithm.js"></script>
-<script>
-    function tierClass(tier) {
-        if (tier === 'Same block') return 'tier-same_block';
-        if (tier.indexOf('Nearby') === 0) return 'tier-nearby';
-        return 'tier-wider';
-    }
-
-    function runRentGuard() {
-        var features = Array.prototype.slice
-            .call(document.querySelectorAll('#feature-checkboxes input:checked'))
-            .map(function (cb) { return cb.value; });
-
-        var subject = {
-            block: document.getElementById('block').value,
-            road: document.getElementById('road').value,
-            building: document.getElementById('building').value,
-            propertyType: document.getElementById('propertyType').value,
-            bedrooms: document.getElementById('bedrooms').value,
-            sizeSqm: document.getElementById('sizeSqm').value,
-            furnished: document.getElementById('furnished').value,
-            features: features,
-        };
-
-        var actualRentRaw = document.getElementById('actualRent').value;
-        var resultEl = document.getElementById('result');
-        var compsEl = document.getElementById('comparables-wrap');
-
-        var r;
-        try {
-            r = RentGuard.rentGuard(subject, actualRentRaw === '' ? null : actualRentRaw);
-        } catch (e) {
-            resultEl.innerHTML = '<p style="color:#a03030;">' + e.message + '</p>';
-            compsEl.innerHTML = '';
-            return;
-        }
-
-        if (r.estimatedMarketRent == null) {
-            resultEl.innerHTML = '<p style="color:#a03030;">No comparable properties found for this configuration. Try widening the property details.</p>';
-            compsEl.innerHTML = '';
-            return;
-        }
-
-        var html = '';
-        html += '<div class="headline">' + r.estimatedMarketRent + ' BHD/month</div>';
-        html += '<div style="margin-bottom:4px;">Estimated Market Rent &middot; Confidence: <span class="confidence conf-' + r.confidence + '">' + r.confidence + '</span></div>';
-
-        if (r.actualRent != null) {
-            html += '<div class="compare-box">';
-            html += '<div class="row"><span>Actual Rent</span><strong>' + r.actualRent + ' BHD</strong></div>';
-            html += '<div class="row"><span>Market Average (Estimated)</span><strong>' + r.estimatedMarketRent + ' BHD</strong></div>';
-            html += '<div class="row guaranteed-row"><span>Guaranteed Rent</span><span>' + r.guaranteedRent + ' BHD</span></div>';
-            html += '</div>';
-            html += '<p class="explanation">' + r.explanation + ' If the tenant stops paying, the landlord receives ' + r.guaranteedRent + ' BHD/month under RentGuard.</p>';
-        } else {
-            html += '<p class="explanation">' + r.explanation + '</p>';
-        }
-        resultEl.innerHTML = html;
-
-        var compsHtml = '<div class="card" style="margin-top:24px;">';
-        compsHtml += '<h3 style="margin-top:0;">Comparable Properties Used</h3>';
-        compsHtml += '<div style="overflow-x:auto;"><table><thead><tr><th>Block/Road/Bldg</th><th>Area</th><th>Type</th><th>BR</th><th>Size</th><th>Furnished</th><th>Rent</th><th>Match</th><th>Why it was used</th></tr></thead><tbody>';
-        r.comparablesUsed.forEach(function (c) {
-            compsHtml += '<tr>';
-            compsHtml += '<td>' + c.block + ' / ' + c.road + ' / ' + c.building + '</td>';
-            compsHtml += '<td><span class="tier-badge ' + tierClass(c.tier) + '">' + c.tier + '</span><br>' + c.area + '</td>';
-            compsHtml += '<td>' + c.propertyType + '</td>';
-            compsHtml += '<td>' + c.bedrooms + '</td>';
-            compsHtml += '<td>' + c.sizeSqm + ' sqm</td>';
-            compsHtml += '<td>' + c.furnished + '</td>';
-            compsHtml += '<td>' + c.rentBHD + ' BHD</td>';
-            compsHtml += '<td>' + c.matchScorePct + '%</td>';
-            compsHtml += '<td>' + c.reason + '</td>';
-            compsHtml += '</tr>';
-        });
-        compsHtml += '</tbody></table></div>';
-
-        compsHtml += '<div class="notes"><strong>Calculation notes</strong><ul>';
-        r.notes.forEach(function (n) { compsHtml += '<li>' + n + '</li>'; });
-        compsHtml += '</ul></div>';
-        compsHtml += '</div>';
-
-        compsEl.innerHTML = compsHtml;
-    }
-</script>
 </body>
 </html>
